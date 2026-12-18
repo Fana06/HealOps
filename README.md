@@ -1,96 +1,36 @@
-# HealOps
+# HealOps — Self-Healing Infrastructure Platform
 
-Automated Self-Healing Infrastructure Management Platform.
+![HealOps Dashboard Preview](docs/images/healops-preview.png)
 
-## Tech Stack
+HealOps is a full-stack self-healing infrastructure management platform built with **React + TypeScript + Vite + Tailwind CSS v4** on the frontend and **FastAPI + SQLAlchemy + Alembic + PostgreSQL 17 + Paramiko** on the backend.
 
-- React, TypeScript, and Vite
-- Tailwind CSS v4
-- Python and FastAPI
-- SQLAlchemy and psycopg
-- PostgreSQL 17 on Docker Compose
+## Implemented Capabilities
 
-## Phase 1
+- **Phase 1 — Infrastructure & Foundation**: FastAPI lifespan management, structured logging, Alembic database migrations, PostgreSQL 17 persistence, `/api/health` endpoint.
+- **Phase 2 — Dashboard, Auth & Server Inventory**: JWT authentication, RBAC (`admin`, `operator`, `viewer`), initial admin bootstrap, encrypted SSH credentials (Fernet), server CRUD with search/filtering, activity audit logs.
+- **Phase 3 — SSH Monitoring**: Bounded-concurrency SSH manager with timeouts and retries, real Linux telemetry collection (CPU, load, RAM, disk, uptime, OS, network, top processes, systemd services), historical metric storage.
+- **Phase 4 — Incident Detection & Alerts**: Configurable per-server thresholds, fingerprint-based deduplication, auto-resolution, acknowledge/resolve workflows, webhook & log notification channels.
+- **Phase 5 — Self-Healing & Automated Recovery**: Strict command allowlist (no arbitrary shell execution), separation of `managed_services` vs `protected_services`, approval workflow, pre-action diagnostics, post-action verification (`systemctl is-active`), retry policy, and recovery policies.
+- **Phase 6 — AI Infrastructure Intelligence**: Backend-only AI integration (`openai`, `gemini`, or custom OpenAI-compatible endpoint) with deterministic heuristic fallback, incident diagnosis, log analysis, and advisory recommendations.
+- **Phase 7 — Advanced Observability**: Live WebSocket stream (`/ws/live`), SVG time-series charts (CPU, RAM, Disk, Network), time-range filtering (`1h`, `6h`, `24h`, `7d`), fleet comparison.
+- **Phase 8 — Security & Production Readiness**: Security headers, sliding-window rate limiting, production Dockerfiles, `docker-compose.prod.yml`, Debian 13 + Nginx TLS deployment config, backup/restore scripts.
 
-- Project foundation
-- PostgreSQL container with persistent storage
-- FastAPI backend
-- React dashboard
-- Database health check through `GET /api/health`
+## Documentation
 
-The health endpoint returns HTTP 200 with `{"status":"healthy","database":"available"}` when the database is reachable. If it is unavailable, the endpoint returns HTTP 503 with an unhealthy status.
+- [API Reference](docs/API.md)
+- [Deployment Guide (Local & Debian 13)](docs/DEPLOYMENT.md)
 
-## Configuration
+## Quick Verification
 
-The root `.env` contains local PostgreSQL configuration and is ignored by Git. Keep the password there; do not commit it or put it in frontend configuration.
-
-The frontend reads `VITE_API_BASE_URL` from `frontend/.env.local`. A safe template is provided in `frontend/.env.example`:
-
-```dotenv
-VITE_API_BASE_URL=http://127.0.0.1:8000
-```
-
-The current Compose configuration maps PostgreSQL to host port `5433` and the container's port `5432`. The database already used by the persistent volume is `healops_db`; preserve that database and volume when changing local configuration.
-
-## Run Locally on Windows PowerShell
-
-Run each service in its own PowerShell terminal from the project root:
-
-```powershell
-Set-Location 'C:\Users\HP VICTUS\Documents\Project\HealOps'
-```
-
-### Database
-
-```powershell
-docker compose up -d
-docker compose ps
-docker compose exec -T postgres pg_isready -U healops_admin -d healops_db
-```
-
-Do not use `docker compose down -v`; it deletes persistent database data.
-
-### Backend
-
+Backend tests:
 ```powershell
 Set-Location 'C:\Users\HP VICTUS\Documents\Project\HealOps\backend'
-.\.venv\Scripts\Activate.ps1
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+.\.venv\Scripts\pytest.exe -v
 ```
 
-Keep the backend terminal open. The API and Swagger UI are available at:
-
-- `http://127.0.0.1:8000/`
-- `http://127.0.0.1:8000/api/health`
-- `http://127.0.0.1:8000/docs`
-
-### Frontend
-
+Frontend lint & production build:
 ```powershell
 Set-Location 'C:\Users\HP VICTUS\Documents\Project\HealOps\frontend'
-npm run dev
-```
-
-Vite is configured to serve the frontend at `http://localhost:5173`, which is the origin allowed by the backend CORS configuration. Keep the frontend terminal open while using the dashboard.
-
-If frontend dependencies are not installed yet, run `npm ci` in the `frontend` directory before `npm run dev`.
-
-## Verify Phase 1
-
-With the database, backend, and frontend running:
-
-```powershell
-docker compose ps
-Invoke-RestMethod 'http://127.0.0.1:8000/' | ConvertTo-Json
-Invoke-RestMethod 'http://127.0.0.1:8000/api/health' | ConvertTo-Json
-```
-
-Open `http://localhost:5173` and select **Check connection**. The dashboard reports API and database health from the backend health response; it does not independently monitor infrastructure.
-
-The frontend production build and lint checks can be run with:
-
-```powershell
-Set-Location 'C:\Users\HP VICTUS\Documents\Project\HealOps\frontend'
-npm run build
 npm run lint
+npm run build
 ```
