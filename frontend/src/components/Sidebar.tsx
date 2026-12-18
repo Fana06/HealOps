@@ -1,15 +1,25 @@
 import type { ReactNode } from 'react'
+import type { User } from '../types'
+
+export type NavPage =
+  | 'overview'
+  | 'servers'
+  | 'monitoring'
+  | 'incidents'
+  | 'recovery'
+  | 'ai'
+  | 'settings'
 
 type NavigationItem = {
+  id: NavPage
   label: string
   icon: ReactNode
-  active?: boolean
 }
 
 const navigationItems: NavigationItem[] = [
   {
+    id: 'overview',
     label: 'Overview',
-    active: true,
     icon: (
       <>
         <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" />
@@ -20,6 +30,7 @@ const navigationItems: NavigationItem[] = [
     ),
   },
   {
+    id: 'servers',
     label: 'Servers',
     icon: (
       <>
@@ -30,14 +41,12 @@ const navigationItems: NavigationItem[] = [
     ),
   },
   {
+    id: 'monitoring',
     label: 'Monitoring',
-    icon: (
-      <>
-        <path d="M3 12h4l3-7 4 14 3-7h4" />
-      </>
-    ),
+    icon: <path d="M3 12h4l3-7 4 14 3-7h4" />,
   },
   {
+    id: 'incidents',
     label: 'Incidents',
     icon: (
       <>
@@ -47,6 +56,7 @@ const navigationItems: NavigationItem[] = [
     ),
   },
   {
+    id: 'recovery',
     label: 'Recovery',
     icon: (
       <>
@@ -56,6 +66,17 @@ const navigationItems: NavigationItem[] = [
     ),
   },
   {
+    id: 'ai',
+    label: 'AI Intelligence',
+    icon: (
+      <>
+        <path d="M12 3v3m0 12v3M3 12h3m12 0h3M6.3 6.3l2.1 2.1m7.2 7.2 2.1 2.1m0-11.4-2.1 2.1m-7.2 7.2-2.1 2.1" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    ),
+  },
+  {
+    id: 'settings',
     label: 'Settings',
     icon: (
       <>
@@ -66,21 +87,28 @@ const navigationItems: NavigationItem[] = [
   },
 ]
 
-export function Sidebar() {
+type SidebarProps = {
+  activePage: NavPage
+  onSelectPage: (page: NavPage) => void
+  user: User
+  onLogout: () => void
+  openIncidentsCount: number
+  pendingApprovalsCount: number
+}
+
+export function Sidebar({
+  activePage,
+  onSelectPage,
+  user,
+  onLogout,
+  openIncidentsCount,
+  pendingApprovalsCount,
+}: SidebarProps) {
   return (
     <aside className="flex w-full shrink-0 flex-col border-b border-white/[0.07] bg-[#0b0f16] px-4 py-4 lg:min-h-screen lg:w-64 lg:border-r lg:border-b-0 lg:px-5 lg:py-6">
-      <a
-        className="flex w-fit items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
-        href="/"
-        aria-label="HealOps overview"
-      >
+      <div className="flex items-center gap-3">
         <span className="grid size-9 place-items-center rounded-xl bg-cyan-300 text-slate-950 shadow-[0_0_24px_rgba(103,232,249,0.14)]">
-          <svg
-            aria-hidden="true"
-            className="size-5"
-            viewBox="0 0 24 24"
-            fill="none"
-          >
+          <svg aria-hidden="true" className="size-5" viewBox="0 0 24 24" fill="none">
             <path
               d="M12 3v18M3 12h18M5.64 5.64l12.72 12.72m0-12.72L5.64 18.36"
               stroke="currentColor"
@@ -90,66 +118,81 @@ export function Sidebar() {
             <circle cx="12" cy="12" r="3" fill="currentColor" />
           </svg>
         </span>
-        <span>
-          <span className="block text-sm font-semibold tracking-wide text-white">
-            HealOps
-          </span>
+        <div>
+          <span className="block text-sm font-semibold tracking-wide text-white">HealOps</span>
           <span className="mt-0.5 block text-[10px] tracking-[0.16em] text-slate-500 uppercase">
-            Infrastructure
+            Self-Healing Ops
           </span>
-        </span>
-      </a>
+        </div>
+      </div>
 
       <p className="mb-2 mt-7 hidden px-3 text-[10px] font-semibold tracking-[0.16em] text-slate-600 uppercase lg:block">
-        Workspace
+        Control Plane
       </p>
       <nav
         aria-label="Main navigation"
         className="nav-scrollbar mt-4 flex gap-1 overflow-x-auto pb-0.5 lg:mt-0 lg:flex-col lg:overflow-visible"
       >
-        {navigationItems.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            aria-current={item.active ? 'page' : undefined}
-            aria-disabled={!item.active}
-            disabled={!item.active}
-            title={
-              item.active
-                ? item.label
-                : `${item.label} is not available in Phase 1`
-            }
-            className={`inline-flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-medium transition lg:w-full ${
-              item.active
-                ? 'bg-cyan-300/[0.09] text-cyan-200'
-                : 'cursor-not-allowed text-slate-600'
-            }`}
-          >
-            <svg
-              aria-hidden="true"
-              className="size-[17px] shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.6"
+        {navigationItems.map((item) => {
+          const isActive = activePage === item.id
+          const badge =
+            item.id === 'incidents' && openIncidentsCount > 0
+              ? openIncidentsCount
+              : item.id === 'recovery' && pendingApprovalsCount > 0
+                ? pendingApprovalsCount
+                : null
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectPage(item.id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`inline-flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-xs font-medium transition lg:w-full ${
+                isActive
+                  ? 'bg-cyan-300/[0.1] text-cyan-200'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+              }`}
             >
-              {item.icon}
-            </svg>
-            <span>{item.label}</span>
-          </button>
-        ))}
+              <span className="flex items-center gap-3">
+                <svg
+                  aria-hidden="true"
+                  className="size-[17px] shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.6"
+                >
+                  {item.icon}
+                </svg>
+                <span>{item.label}</span>
+              </span>
+              {badge !== null && (
+                <span className="rounded-full bg-rose-400/20 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
+                  {badge}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </nav>
 
       <div className="mt-auto hidden rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 lg:block">
-        <div className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-cyan-300" />
-          <p className="text-xs font-medium text-slate-300">Phase 1</p>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-white">{user.username}</p>
+            <p className="text-[11px] text-slate-500 uppercase">{user.role}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="rounded-md border border-white/[0.1] px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/[0.06]"
+          >
+            Logout
+          </button>
         </div>
-        <p className="mt-2 text-[11px] leading-5 text-slate-500">
-          Health checks are available. Automation features are not enabled.
-        </p>
       </div>
     </aside>
   )
