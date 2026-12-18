@@ -1,6 +1,6 @@
 import type { HealthResponse } from '../types/health'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '')
 
 export class HealthApiError extends Error {
   readonly statusCode: number | undefined
@@ -31,12 +31,6 @@ function isHealthResponse(value: unknown): value is HealthResponse {
 export async function checkHealth(
   signal?: AbortSignal,
 ): Promise<HealthResponse> {
-  if (!API_BASE_URL) {
-    throw new HealthApiError(
-      'VITE_API_BASE_URL is not configured. Set it in frontend/.env.local.',
-    )
-  }
-
   let response: Response
   try {
     response = await fetch(`${API_BASE_URL}/api/health`, {

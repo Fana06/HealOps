@@ -1,7 +1,7 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || 'http://127.0.0.1:8000').replace(
-  /\/+$/,
-  '',
-)
+const rawBaseUrl = import.meta.env.VITE_API_BASE_URL
+const API_BASE_URL = (rawBaseUrl !== undefined ? rawBaseUrl : 'http://127.0.0.1:8000')
+  .trim()
+  .replace(/\/+$/, '')
 
 const TOKEN_STORAGE_KEY = 'healops_access_token'
 
@@ -19,7 +19,8 @@ export function setStoredToken(token: string | null): void {
 
 export function getWebSocketUrl(): string {
   const token = getStoredToken() ?? ''
-  const wsBase = API_BASE_URL.replace(/^http/, 'ws')
+  const base = API_BASE_URL || window.location.origin
+  const wsBase = base.replace(/^http/, 'ws')
   return `${wsBase}/ws/live?token=${encodeURIComponent(token)}`
 }
 
